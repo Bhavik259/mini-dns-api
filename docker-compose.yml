@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  # Redis service for caching and pub/sub logging
+  redis:
+    image: redis:latest
+    container_name: redis
+    ports:
+      - "6379:6379"
+
+  # Main Node.js API application
+  app:
+    build: .
+    image: mini-dns-api:latest
+    container_name: mini-dns-api
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    volumes:
+      - .:/app                      
+    depends_on:
+      - redis
+    command: npm run dev           
+
+  # Background Redis subscriber for DNS query logging
+  subscriber:
+    build: .
+    container_name: dns-subscriber
+    working_dir: /app
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    depends_on:
+      - redis
+    command: node src/jobs/redisSubscriber.js
